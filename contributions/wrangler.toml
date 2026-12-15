@@ -1,0 +1,15 @@
+name = "filmada-contributions"
+main = "worker.mjs"
+compatibility_date = "2026-12-15"
+workers_dev = false
+preview_urls = false
+keep_vars = true
+
+# Custom domain will be configured after editor access and secrets are verified.
+[[d1_databases]]
+binding = "DB"
+database_name = "filmada-contributions"
+database_id = "c7c24ab6-3875-4456-9ad2-46724c5c702b"
+
+[triggers]
+crons = ["0 2 * * *"]
