@@ -7,7 +7,8 @@
     "migrate": "node scripts/migrate-sqlite.mjs",
     "build": "node scripts/build.mjs && node scripts/check-build.mjs",
     "check": "node scripts/check.mjs",
-    "dev": "node scripts/serve.mjs"
+    "dev": "node scripts/serve.mjs",
+    "test:contributions": "node --test contributions/worker.test.mjs"
   },
   "engines": {
     "node": ">=22"

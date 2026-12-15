@@ -58,23 +58,70 @@ if (filterRoot) {
   });
 }
 
+
+const lang = document.documentElement.lang === "fr" ? "fr" : "en";
 const contributionForm = document.querySelector("[data-contribution-form]");
-if (contributionForm) contributionForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-  const error = contributionForm.querySelector("[data-form-error]");
-  if (!contributionForm.reportValidity()) {
-    error.hidden = false;
-    return;
+const detailMatch = location.pathname.match(/^\/(?:en\/)?(people|films)\/([a-z0-9-]+)\/$/);
+if (detailMatch) {
+  const article = document.querySelector("article.detail");
+  if (article) {
+    const link = document.createElement("a");
+    link.className = "button";
+    link.textContent = lang === "fr" ? "Proposer une correction" : "Suggest a correction";
+    const url = new URL(lang === "fr" ? "/contribute/" : "/en/contribute/", location.origin);
+    url.searchParams.set("record", location.pathname);
+    url.searchParams.set("subject", article.querySelector("h1")?.textContent || "");
+    link.href = url.href;
+    article.append(link);
   }
-  error.hidden = true;
-  const values = new FormData(contributionForm);
-  const language = document.documentElement.lang === "fr" ? "fr" : "en";
-  const titlePrefix = language === "fr" ? "Contribution" : "Contribution";
-  const heading = language === "fr" ? ["Type", "Sujet", "Proposition", "Sources publiques", "Déclaration"] : ["Type", "Subject", "Proposed addition or correction", "Public sources", "Declaration"];
-  const declaration = language === "fr" ? "Aucune coordonnée privée n’est incluse et les informations peuvent être examinées publiquement." : "No private contact details are included and the information may be reviewed publicly.";
-  const body = `## ${heading[0]}\n${values.get("type")}\n\n## ${heading[1]}\n${values.get("subject")}\n\n## ${heading[2]}\n${values.get("details")}\n\n## ${heading[3]}\n${values.get("sources") || (language === "fr" ? "À ajouter" : "To be added")}\n\n## ${heading[4]}\n${declaration}`;
-  const url = new URL("https://github.com/mosenjo/filmada/issues/new");
-  url.searchParams.set("title", `${titlePrefix}: ${values.get("subject")}`);
-  url.searchParams.set("body", body);
-  window.location.href = url.toString();
-});
+}
+if (contributionForm) {
+  const endpoint = "https://contributions.filmada.org";
+  const button = contributionForm.querySelector('button[type="submit"]');
+  const status = contributionForm.querySelector("[data-form-status]");
+  const message = (fr,en) => { status.textContent = lang === "fr" ? fr : en; };
+  const params = new URLSearchParams(location.search);
+  const record = params.get("record") || "";
+  if (/^\/(?:en\/)?(people|films)\/[a-z0-9-]+\/$/.test(record)) {
+    contributionForm.elements.subject.value = (params.get("subject") || "").slice(0,200);
+    contributionForm.elements.type.selectedIndex = record.includes("/people/") ? 1 : 2;
+  }
+  let widget, busy = false, initialChallenge = true;
+  message("Chargement de la vérification…","Loading verification…");
+  (async () => {
+    try {
+      const config = await fetch(endpoint + "/config", {credentials:"omit"});
+      if (!config.ok) throw Error("config");
+      const {sitekey} = await config.json();
+      if (!sitekey) throw Error("sitekey");
+      await new Promise((resolve,reject) => {
+        const script = document.createElement("script");
+        script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+        script.onload = resolve; script.onerror = reject; document.head.append(script);
+      });
+      widget = window.turnstile.render(contributionForm.querySelector("[data-challenge]"), {
+        sitekey, action:"contribute", language:lang,
+        callback:() => { if (!busy) button.disabled=false; if (initialChallenge) { initialChallenge=false; message("",""); } },
+        "expired-callback":() => {button.disabled=true;},
+        "error-callback":() => {button.disabled=true; message("Vérification indisponible. Réessayez.","Verification unavailable. Please retry.");}
+      });
+    } catch { message("Les contributions sont momentanément indisponibles. Réessayez plus tard.","Contributions are temporarily unavailable. Please try again later."); }
+  })();
+  contributionForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (busy || button.disabled || !contributionForm.reportValidity()) return;
+    busy=true;button.disabled=true;
+    const v = new FormData(contributionForm);
+    const type = ["","person","film","organisation","opportunity","history","other"][contributionForm.elements.type.selectedIndex];
+    const data = {type, subject:v.get("subject"), details:v.get("details"), sources:v.get("sources"), consent:v.has("consent"), token:v.get("cf-turnstile-response"), language:lang, record};
+    try {
+      const response=await fetch(endpoint+"/submit",{method:"POST",credentials:"omit",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
+      if (!response.ok) throw Error("submit");
+      const result=await response.json();
+      if (!result.id) throw Error("receipt");
+      contributionForm.reset();
+      message("Contribution reçue. Référence : "+result.id,"Contribution received. Reference: "+result.id);
+    } catch { message("Envoi non confirmé. Vos champs sont conservés ; réessayez.","Submission not confirmed. Your fields have been preserved; please retry."); }
+    finally { busy=false; if(widget!==undefined) window.turnstile.reset(widget); }
+  });
+}

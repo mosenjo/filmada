@@ -1,10 +1,10 @@
-# Native contributions (deployment candidate)
+# Native contributions (operations)
 
-This change is not ready to merge until the Worker is deployed and tested. GitHub Pages remains unchanged until merge. No account or contact details are collected from the public contributor; the Cloudflare challenge may process network/browser data. The current Decap CMS stays available separately.
+The Worker is deployed separately from GitHub Pages. On 2026-12-15 the operator confirmed live editor login, anonymous submission with matching receipt, and rejection after the moderation fix. Live checks of the final French and English public pages remain required after publication. No account or contact details are collected from the public contributor; the Cloudflare challenge may process network/browser data. The current Decap CMS stays available separately.
 
 ## Account-side setup
 - In the Filmada Cloudflare account, create a D1 database and apply contributions/schema.sql. Bind it as DB.
-- Create a Worker from contributions/worker.mjs. Set a daily cron trigger for retention. Disable workers.dev and preview URLs; configure only contributions.filmada.org as its custom domain. Do not change the existing apex DNS or GitHub Pages setup. Do not enable public deployment until all safeguards are configured.
+- Create a Worker from contributions/worker.mjs. Set a daily cron trigger for retention. Disable workers.dev and preview URLs; configure only contributions.filmada.org as its custom domain. Do not change the existing apex DNS or GitHub Pages setup. Keep the alternate Worker URLs disabled and verify Access and runtime safeguards before changing routes.
 - Create a managed Turnstile widget for filmada.org and www.filmada.org. Set TURNSTILE_SITE_KEY as a variable, TURNSTILE_SECRET as an encrypted secret. Never commit secrets.
 - Protect contributions.filmada.org/editor/* using a Cloudflare Access self-hosted application, email one-time PIN, explicit named editor allowlist. No bypass policy. Set ACCESS_TEAM_DOMAIN (team.cloudflareaccess.com, no scheme), ACCESS_AUD and EDITOR_EMAILS (comma-separated, preferably encrypted). The Worker independently validates the JWT signature, issuer, audience, expiration and editor allowlist.
 - Configure rate limiting on /submit where available, review quota limits, alerting and D1 backups. Pending and approved rows require human review and deletion when no longer needed. Rejected/published rows are removed by the daily cron after 90 days; review backup retention separately.
@@ -16,5 +16,5 @@ Editors see private submissions, approve or reject and add editorial notes. Appr
 ## Release checks
 - Check French and English, anonymous contributor, mobile, challenge failure, network failure and successful receipt, field preservation, duplicate retry handling, no GitHub redirect, direct correction links.
 - Confirm unknown origins, oversized/invalid requests and reused challenge tokens cannot write. Verify no public listing. Confirm anonymous, unauthorized, forged, expired and wrong-audience JWTs cannot read or mutate rows. Confirm cross-origin review denied, duplicate review conflicts, safe rendering of HTML input, correct retention trigger.
-- Run npm run check, npm run build, node --test contributions/worker.test.mjs. Inspect real browser and deployed staging before merge. Never use real submissions in tests.
+- Run npm run check, npm run build, node --test contributions/worker.test.mjs. Inspect real browser and deployed staging before merge, and repeat public checks after release. Never use real submissions in tests.
 - Rollback: revert this PR, leave the existing GitHub form operational and disable the new intake endpoint; protect and export or delete any queued private data before removing the database.
