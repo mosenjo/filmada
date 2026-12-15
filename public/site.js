@@ -86,7 +86,7 @@ if (contributionForm) {
     contributionForm.elements.subject.value = (params.get("subject") || "").slice(0,200);
     contributionForm.elements.type.selectedIndex = record.includes("/people/") ? 1 : 2;
   }
-  let widget, busy = false;
+  let widget, busy = false, initialChallenge = true;
   message("Chargement de la vérification…","Loading verification…");
   (async () => {
     try {
@@ -101,7 +101,7 @@ if (contributionForm) {
       });
       widget = window.turnstile.render(contributionForm.querySelector("[data-challenge]"), {
         sitekey, action:"contribute", language:lang,
-        callback:() => { if (!busy) button.disabled=false; message("",""); },
+        callback:() => { if (!busy) button.disabled=false; if (initialChallenge) { initialChallenge=false; message("",""); } },
         "expired-callback":() => {button.disabled=true;},
         "error-callback":() => {button.disabled=true; message("Vérification indisponible. Réessayez.","Verification unavailable. Please retry.");}
       });

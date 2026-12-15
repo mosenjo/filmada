@@ -32,5 +32,13 @@ function walk(directory) {
 }
 
 walk(root);
+const frForm = readFileSync(path.join(root,"contribute","index.html"),"utf8");
+const enForm = readFileSync(path.join(root,"en","contribute","index.html"),"utf8");
+for (const [html,lang,label,help] of [[frForm,"fr","Envoyer la contribution","Aucun compte n’est nécessaire."],[enForm,"en","Send contribution","No account is required."]]) {
+  if (!html.includes(`data-language="${lang}"`) || !html.includes(label) || !html.includes(help) || !html.includes("data-challenge") || !html.includes("https://contributions.filmada.org/submit")) errors.push("Invalid contribution form: "+lang);
+  const script=html.match(/src="\/(site\.[a-f0-9]{16}\.js)"/);
+  if (!script || !existsSync(path.join(root,script[1]))) errors.push("Missing versioned contribution script: "+lang);
+}
+if (existsSync(path.join(root,"contribution-check"))) errors.push("Temporary contribution test page must not ship");
 if (errors.length) { console.error(errors.join("\n")); process.exit(1); }
 console.log(`Validated ${pageCount} generated pages and their internal links.`);

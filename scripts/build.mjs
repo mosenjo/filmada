@@ -49,7 +49,10 @@ cpSync(path.join(root, "public"), dist, { recursive: true });
 const stylesheet = readFileSync(path.join(dist, "styles.css"));
 const stylesheetName = `styles.${createHash("sha256").update(stylesheet).digest("hex").slice(0, 16)}.css`;
 writeFileSync(path.join(dist, stylesheetName), stylesheet);
-const versionStylesheet = html => html.replace('href="/styles.css"', `href="/${stylesheetName}"`);
+const siteScript = readFileSync(path.join(dist, "site.js"));
+const siteScriptName = `site.${createHash("sha256").update(siteScript).digest("hex").slice(0,16)}.js`;
+writeFileSync(path.join(dist, siteScriptName), siteScript);
+const versionStylesheet = html => html.replace('href="/styles.css"', `href="/${stylesheetName}"`).replace('src="/site.js"', `src="/${siteScriptName}"`);
 
 write("", layout({ description: "Discover notable films and the people and organisations across Madagascar's film and audiovisual field.", body: `<section class="hero shell"><p class="kicker">Madagascar · Film · Audiovisual</p><h1>A living directory of Malagasy cinema.</h1><p class="lead">Discover notable films, filmmakers and the wider audiovisual field—then help document what is missing.</p><div class="actions"><a class="button primary" href="/people/">Explore people</a><a class="button" href="/films/">Browse films</a></div></section><section class="shell gateways" aria-label="Featured collections"><a class="gateway people-gateway" href="/people/"><p class="kicker">Directory</p><strong>People</strong><span>${people.length} filmmakers and audiovisual professionals →</span></a><a class="gateway films-gateway" href="/films/"><p class="kicker">Selected works</p><strong>Films</strong><span>${films.length} notable works and their connections →</span></a></section><section class="band"><div class="shell section"><div class="section-head"><div><p class="kicker">Selected works</p><h2>Films to know</h2></div><p>A starting selection—not a ranking or a finished canon.</p></div><div class="grid">${featuredFilms.map(filmCard).join("")}</div><p class="section-link"><a href="/films/">Explore all films →</a></p></div></section><section class="shell section"><div class="section-head"><div><p class="kicker">Featured profiles</p><h2>People shaping the field</h2></div><p>Established and contemporary voices, alongside a recovered professional directory awaiting community verification.</p></div><div class="grid">${featuredPeople.map(personCard).join("")}</div><p class="section-link"><a href="/people/">Explore all ${people.length} people →</a></p></section><section class="band"><div class="shell section directory-strip"><div><p class="kicker">The wider field</p><h2>People, organisations and connections</h2><p>Filmada's directory brings together professional roles, associations, institutions, companies and the works that connect them.</p></div><div class="metrics"><a href="/people/"><strong>${people.length}</strong><span>People</span></a><a href="/organisations/"><strong>${organisations.length}</strong><span>Archival organisations</span></a><a href="/directory/"><strong>A–Z</strong><span>Browse the directory</span></a></div></div></section><section class="shell callout"><p class="kicker">Built together</p><h2>Know something that should be here?</h2><p>Claim or correct a profile, document someone missing, add an organisation, or strengthen a record with a reliable source.</p><a class="button primary" href="/contribute/">How to contribute</a></section>` }));
 
@@ -174,6 +177,7 @@ const toFrench = (html, relativeRoute) => {
     const attributes = `${before ?? ""} data-source-note${after ?? ""}`.trim();
     return link ? `<p ${attributes}><a href="${link[1]}">Source documentaire</a></p>` : `<p ${attributes}>Source documentaire — détails disponibles dans la version anglaise.</p>`;
   });
+  if (relativeRoute === "contribute/") translated = translated.replace('data-language="en"', 'data-language="fr"');
   return translated;
 };
 const htmlFiles = [];
