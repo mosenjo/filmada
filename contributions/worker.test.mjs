@@ -17,7 +17,7 @@ test("authenticated review handles opaque origins with session-bound CSRF, rejec
   const token=unsigned+"."+Buffer.from(await crypto.subtle.sign("RSASSA-PKCS1-v1_5",pair.privateKey,new TextEncoder().encode(unsigned))).toString("base64url");
   const id="1d0a3cf2-fa1f-4788-85ee-c63f276a54a5";
   let status="pending",writes=0;
-  const env={ACCESS_TEAM_DOMAIN:"test.cloudflareaccess.com",ACCESS_AUD:"test-aud",EDITOR_EMAILS:"editor@example.test",DB:{prepare(sql){return {bind(...args){return {async all(){return {results:args[0]===status?[{id,subject:"Test",type:"film",language:"fr",details:"<script>",sources:"",record:"",created_at:"now"}]:[]}},async run(){assert.match(sql,/^UPDATE submissions/);if(args[5]!==id||args[6]!==status)return {meta:{changes:0}};status=args[0];writes++;return {meta:{changes:1}}}}}}}}};
+  const env={ACCESS_TEAM_DOMAIN:"test.cloudflareaccess.com",ACCESS_AUD:"test-aud",EDITOR_EMAILS:"editor@example.test",DB:{prepare(sql){return {bind(...args){return {async all(){return {results:args[0]===status?[{id,subject:"Test",type:"film",language:"fr",details:"<script>",sources:"",record:"",created_at:"now"}]:[]}},async run(){assert.match(sql,/^UPDATE submissions/);if(args[4]!==id||args[5]!==status)return {meta:{changes:0}};status=args[0];writes++;return {meta:{changes:1}}}}}}}}};
   const realFetch=globalThis.fetch;
   globalThis.fetch=async url=>{assert.equal(url,"https://test.cloudflareaccess.com/cdn-cgi/access/certs");return Response.json({keys:[jwk]});};
   try{
