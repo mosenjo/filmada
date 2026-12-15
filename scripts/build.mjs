@@ -1,5 +1,6 @@
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -45,6 +46,10 @@ const sourceList = (sources = []) => sources.length ? sources.map((source) => `<
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 cpSync(path.join(root, "public"), dist, { recursive: true });
+const stylesheet = readFileSync(path.join(dist, "styles.css"));
+const stylesheetName = `styles.${createHash("sha256").update(stylesheet).digest("hex").slice(0, 16)}.css`;
+writeFileSync(path.join(dist, stylesheetName), stylesheet);
+const versionStylesheet = html => html.replace('href="/styles.css"', `href="/${stylesheetName}"`);
 
 write("", layout({ description: "Discover notable films and the people and organisations across Madagascar's film and audiovisual field.", body: `<section class="hero shell"><p class="kicker">Madagascar · Film · Audiovisual</p><h1>A living directory of Malagasy cinema.</h1><p class="lead">Discover notable films, filmmakers and the wider audiovisual field—then help document what is missing.</p><div class="actions"><a class="button primary" href="/people/">Explore people</a><a class="button" href="/films/">Browse films</a></div></section><section class="shell gateways" aria-label="Featured collections"><a class="gateway people-gateway" href="/people/"><p class="kicker">Directory</p><strong>People</strong><span>${people.length} filmmakers and audiovisual professionals →</span></a><a class="gateway films-gateway" href="/films/"><p class="kicker">Selected works</p><strong>Films</strong><span>${films.length} notable works and their connections →</span></a></section><section class="band"><div class="shell section"><div class="section-head"><div><p class="kicker">Selected works</p><h2>Films to know</h2></div><p>A starting selection—not a ranking or a finished canon.</p></div><div class="grid">${featuredFilms.map(filmCard).join("")}</div><p class="section-link"><a href="/films/">Explore all films →</a></p></div></section><section class="shell section"><div class="section-head"><div><p class="kicker">Featured profiles</p><h2>People shaping the field</h2></div><p>Established and contemporary voices, alongside a recovered professional directory awaiting community verification.</p></div><div class="grid">${featuredPeople.map(personCard).join("")}</div><p class="section-link"><a href="/people/">Explore all ${people.length} people →</a></p></section><section class="band"><div class="shell section directory-strip"><div><p class="kicker">The wider field</p><h2>People, organisations and connections</h2><p>Filmada's directory brings together professional roles, associations, institutions, companies and the works that connect them.</p></div><div class="metrics"><a href="/people/"><strong>${people.length}</strong><span>People</span></a><a href="/organisations/"><strong>${organisations.length}</strong><span>Archival organisations</span></a><a href="/directory/"><strong>A–Z</strong><span>Browse the directory</span></a></div></div></section><section class="shell callout"><p class="kicker">Built together</p><h2>Know something that should be here?</h2><p>Claim or correct a profile, document someone missing, add an organisation, or strengthen a record with a reliable source.</p><a class="button primary" href="/contribute/">How to contribute</a></section>` }));
 
@@ -189,9 +194,9 @@ for (const relativeFile of htmlFiles) {
   const english = source.replace("</head>", `${alternates}</head>`).replace(/href="\/(?!styles\.css|admin\/|en\/)([^"]*)"/g, 'href="/en/$1"').replace("{{LANGUAGE_SWITCH}}", `<a href="${frenchRoute}">FR</a><a aria-current="page" href="${englishRoute}">EN</a>`);
   const englishTarget = path.join(dist, "en", relativeFile);
   mkdirSync(path.dirname(englishTarget), { recursive: true });
-  writeFileSync(englishTarget, english);
+  writeFileSync(englishTarget, versionStylesheet(english));
   const french = toFrench(source, relativeRoute).replace("</head>", `${alternates}</head>`).replace("{{LANGUAGE_SWITCH}}", `<a aria-current="page" href="${frenchRoute}">FR</a><a href="${englishRoute}">EN</a>`);
-  writeFileSync(path.join(dist, relativeFile), french);
+  writeFileSync(path.join(dist, relativeFile), versionStylesheet(french));
 }
 const searchIndex = [...films.map((item) => ({ type: "Film", title: item.title, text: item.synopsis, url: `/films/${item.id}/` })), ...people.map((item) => ({ type: "Person", title: item.name, text: `${(item.roles ?? []).join(" ")} ${item.biography} ${item.professionalSummary ?? ""}`, url: `/people/${item.id}/` })), ...organisations.map((item) => ({ type: "Organisation", title: item.name, text: `${item.type} ${item.description}`, url: `/organisations/${item.id}/` })), ...history.map((item) => ({ type: "Cinema history", title: item.title, text: `${item.period ?? ""} ${item.description}`, url: "/history/" })), ...resources.flatMap((item) => [{ type: "Resource", title: item.title, text: item.summary, url: `/opportunities/${item.id}/` }, ...(item.entries ?? []).map((entry) => ({ type: "Opportunity resource", title: entry.name, text: `${entry.region} ${entry.description} ${entry.eligibility}`, url: `/opportunities/${item.id}/` }))])];
 writeFileSync(path.join(dist, "search-index.json"), JSON.stringify(searchIndex));
