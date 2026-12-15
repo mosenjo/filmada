@@ -25,6 +25,7 @@ jobs:
           node-version: 22
       - run: npm run check
       - run: npm run build
+      - run: node --test contributions/worker.test.mjs
       - if: github.event_name != 'pull_request'
         uses: actions/configure-pages@v5
       - if: github.event_name != 'pull_request'
