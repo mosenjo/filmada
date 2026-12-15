@@ -45,7 +45,7 @@ No package installation is required. The production website is written to `dist/
 
 ## Contributing
 
-Visitors can use the French or English form at [filmada.org/contribute](https://filmada.org/contribute/) to prepare a public GitHub contribution. See [CONTRIBUTING.md](CONTRIBUTING.md) for the editorial rules.
+Visitors can use the French or English form at [filmada.org/contribute](https://filmada.org/contribute/) to submit a private contribution without a GitHub account (requires the deployment in [CONTRIBUTION_SETUP.md](CONTRIBUTION_SETUP.md)). See [CONTRIBUTING.md](CONTRIBUTING.md) for the editorial rules.
 
 The form-based editor at `/admin` is configured for review-based contributions. Its GitHub sign-in requires the separate OAuth setup described in [ADMIN_SETUP.md](ADMIN_SETUP.md); no authentication secret belongs in this public repository.
 
